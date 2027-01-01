@@ -1,7 +1,8 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 from app.auth import current_user, require_role
 from app.database import get_db
+from app.services._common import list_owned_records, update_record_status
 
 router = APIRouter(prefix="/projects", tags=["projects"])
 
@@ -13,29 +14,30 @@ class Project(BaseModel):
 
 
 @router.post("", status_code=201)
-def create(p: Project, user=Depends(current_user), db=Depends(get_db)):
-    cur = db.execute(
+def create_project(
+    project: Project, user=Depends(current_user), db=Depends(get_db)
+):
+    cursor = db.execute(
         "INSERT INTO projects(title,funding_agency,sanctioned_amount,owner) "
         "VALUES(?,?,?,?)",
-        (p.title, p.funding_agency, p.sanctioned_amount, user["sub"]),
+        (
+            project.title,
+            project.funding_agency,
+            project.sanctioned_amount,
+            user["sub"],
+        ),
     )
     db.commit()
-    return {"id": cur.lastrowid, "status": "ongoing"}
+    return {"id": cursor.lastrowid, "status": "ongoing"}
 
 
 @router.get("")
-def list_all(user=Depends(current_user), db=Depends(get_db)):
-    if user["role"] == "admin":
-        rows = db.execute("SELECT * FROM projects")
-    else:
-        rows = db.execute("SELECT * FROM projects WHERE owner=?", (user["sub"],))
-    return [dict(r) for r in rows]
+def list_projects(user=Depends(current_user), db=Depends(get_db)):
+    return list_owned_records(db, "projects", user)
 
 
 @router.put("/{pid}/complete")
-def complete(pid: int, user=Depends(require_role("admin")), db=Depends(get_db)):
-    cur = db.execute("UPDATE projects SET status='completed' WHERE id=?", (pid,))
-    db.commit()
-    if cur.rowcount == 0:
-        raise HTTPException(404, "Project not found")
-    return {"id": pid, "status": "completed"}
+def complete_project(
+    pid: int, user=Depends(require_role("admin")), db=Depends(get_db)
+):
+    return update_record_status(db, "projects", pid, "completed")
