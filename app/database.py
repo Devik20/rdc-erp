@@ -18,5 +18,8 @@ def init_db():
     CREATE TABLE IF NOT EXISTS proposals(
         id INTEGER PRIMARY KEY, title TEXT, amount REAL,
         owner TEXT, status TEXT DEFAULT 'pending');
+    CREATE TABLE IF NOT EXISTS projects(
+        id INTEGER PRIMARY KEY, title TEXT, funding_agency TEXT,
+        sanctioned_amount REAL, owner TEXT, status TEXT DEFAULT 'ongoing');
     """)
     conn.close()
