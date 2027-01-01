@@ -24,5 +24,8 @@ def init_db():
     CREATE TABLE IF NOT EXISTS consultancies(
         id INTEGER PRIMARY KEY, title TEXT, client_name TEXT,
         fee REAL, owner TEXT, status TEXT DEFAULT 'ongoing');
+            CREATE TABLE IF NOT EXISTS publications(
+        id INTEGER PRIMARY KEY, title TEXT, journal TEXT,
+        year INTEGER, owner TEXT);
     """)
     conn.close()
